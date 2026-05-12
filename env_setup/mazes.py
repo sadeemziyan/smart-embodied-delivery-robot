@@ -1,7 +1,7 @@
 import numpy as np
 
 CELL_SIZE = 0.5
-WALL_H    = 0.4
+WALL_H    = 0.8
 FLOOR_T   = 0.05
 FLOOR_GAP = WALL_H * 4
 

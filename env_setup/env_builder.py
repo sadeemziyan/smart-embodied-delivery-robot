@@ -1,5 +1,9 @@
+import numpy as np
 import genesis as gs
+from noise import pnoise2
 from mazes import CELL_SIZE, WALL_H, FLOOR_T, FLOOR_GAP, MAZE_FLOOR_0, MAZE_FLOOR_1
+
+SCALE = 4
 
 def build_Env(maze_floor_0, maze_floor_1=None, show_viewer=False, robot_start=None):
     ROWS, COLS = maze_floor_0.shape
@@ -18,15 +22,30 @@ def build_Env(maze_floor_0, maze_floor_1=None, show_viewer=False, robot_start=No
     cx = slab_w / 2
     cy = slab_d / 2
 
-    add_box(pos=(cx, cy, 0),
-            size=(slab_w, slab_d, FLOOR_T),
-            color=(0.85, 0.75, 0.60, 1.0))
+    def make_noise_terrain(offset_z):
+        height_field = np.array([
+            #.3 -> increase for broad bumps, decrease for tight bumps
+            #octaves -> more octaves -> finer detail
+            #persistence -> 1 = rough, <1 = smooth
+            [pnoise2(c / (COLS * SCALE * 0.5), r / (ROWS * SCALE * 0.5), octaves=12, persistence=0.7) 
+             for c in range(COLS * SCALE)]
+            for r in range(ROWS * SCALE)
+        ], dtype=float)
+        height_field = (height_field - height_field.min()) / (height_field.max() - height_field.min())
+        scene.add_entity(
+            morph=gs.morphs.Terrain(
+                height_field=height_field,
+                horizontal_scale=CELL_SIZE / SCALE,
+                vertical_scale=0.5,
+                pos=(0, 0, offset_z),
+            )
+        )
+
+    make_noise_terrain(offset_z=0.0)
 
     floor1_z = FLOOR_GAP
     if maze_floor_1 is not None:
-        add_box(pos=(cx, cy, floor1_z),
-                size=(slab_w, slab_d, FLOOR_T),
-                color=(0.75, 0.85, 0.90, 1.0))
+        make_noise_terrain(offset_z=floor1_z)
 
     def build_walls(maze, floor_z, wall_color):
         for r in range(ROWS):
